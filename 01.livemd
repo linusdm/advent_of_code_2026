@@ -1,0 +1,34 @@
+# aoc_2026_01
+
+## Part 1
+
+```elixir
+input = File.read!(Path.join(__DIR__, "inputs/01.txt"))
+```
+
+```elixir
+parsed_numbers =
+  input
+  |> String.split()
+  |> Enum.map(&String.to_integer/1)
+```
+
+```elixir
+parsed_numbers
+|> Enum.frequencies()
+|> Map.to_list()
+|> Enum.sort_by(&elem(&1, 1), :desc)
+|> Enum.take(3)
+|> Enum.product_by(&elem(&1, 0))
+```
+
+## Part 2
+
+```elixir
+parsed_numbers
+|> Enum.frequencies()
+|> Map.to_list()
+|> Enum.sort_by(&elem(&1, 1), :asc)
+|> Enum.take(3)
+|> Enum.product_by(&elem(&1, 0))
+```
