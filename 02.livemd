@@ -1,0 +1,74 @@
+# aoc_2026_02
+
+```elixir
+ExUnit.start()
+```
+
+## Section
+
+```elixir
+input = File.read!(Path.join(__DIR__, "inputs/02.txt")) |> String.trim()
+```
+
+```elixir
+defmodule Waypoints do
+  @waypoints ~w"r o y g b v"a
+
+  defstruct distance: 0, current_waypoint: hd(@waypoints)
+
+  def distance(program) do
+    %__MODULE__{distance: distance} =
+      program
+      |> String.graphemes()
+      |> Enum.map(&String.to_atom/1)
+      |> Enum.reduce(%__MODULE__{}, &advance/2)
+
+    distance
+  end
+
+  defp advance(next_waypoint, %__MODULE__{distance: distance, current_waypoint: current_waypoint}) do
+    current_index = Enum.find_index(@waypoints, &(&1 == current_waypoint))
+
+    step_size =
+      (Enum.slice(@waypoints, (current_index + 1)..-1//1) ++
+         Enum.slice(@waypoints, 0..current_index))
+      |> Enum.with_index(1)
+      |> Enum.into(%{})
+      |> Map.fetch!(next_waypoint)
+
+    %__MODULE__{distance: distance + step_size, current_waypoint: next_waypoint}
+  end
+end
+```
+
+```elixir
+defmodule WaypointsTest do
+  use ExUnit.Case, async: false
+
+  test "obbvb" do
+    assert Waypoints.distance("o") == 1
+    assert Waypoints.distance("ob") == 4
+    assert Waypoints.distance("obb") == 10
+    assert Waypoints.distance("obbv") == 11
+    assert Waypoints.distance("obbvb") == 16
+  end
+
+  test "roygbv" do
+    assert Waypoints.distance("roygbv") == 11
+  end
+
+  test "vbgyor" do
+    assert Waypoints.distance("vbgyor") == 30
+  end
+
+  test "" do
+    assert Waypoints.distance("vvvvvv") == 35
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Waypoints.distance(input)
+```
