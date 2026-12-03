@@ -1,0 +1,189 @@
+# aoc_2026_03
+
+```elixir
+ExUnit.start()
+```
+
+## Part 1
+
+```elixir
+input = File.read!(Path.join(__DIR__, "inputs/03.txt")) |> String.trim()
+```
+
+```elixir
+defmodule Day03 do
+  def count_squares(input) do
+    map_size = input |> String.split() |> hd() |> String.length()
+    parse(input) |> count_remaining_squares(map_size, 0)
+  end
+
+  defp parse(input) do
+    input
+    |> String.split()
+    |> Enum.with_index(fn row, row_number ->
+      String.graphemes(row)
+      |> Enum.with_index(fn cell, col_number ->
+        {cell, row_number, col_number}
+      end)
+      |> Enum.filter(fn {value, _, _} -> value == "#" end)
+      |> Enum.map(fn {_, row, col} -> {row, col} end)
+    end)
+    |> List.flatten()
+  end
+
+  def count_remaining_squares([], _map_size, count), do: count
+
+  def count_remaining_squares([current_tree | remaining_trees] = trees, map_size, count) do
+    count_remaining_squares(
+      remaining_trees,
+      map_size,
+      count(trees, current_tree, map_size) + count
+    )
+  end
+
+  def count(trees, point, map_size) do
+    generate_options(point, map_size)
+    |> Enum.count(fn corners ->
+      Enum.all?(corners, &(&1 in trees))
+    end)
+  end
+
+  def generate_options({x, y}, map_size) do
+    %{
+      nw: min(x, y),
+      ne: min(y, map_size - x - 1),
+      se: min(map_size - x - 1, map_size - y - 1),
+      sw: min(x, map_size - y - 1)
+    }
+    |> Enum.flat_map(fn
+      {_, 0} -> []
+      {direction, max} -> Enum.map(1..max, &{direction, &1})
+    end)
+    |> Enum.map(fn
+      {:nw, square_size} ->
+        [{x, y}, {x - square_size, y}, {x, y - square_size}, {x - square_size, y - square_size}]
+
+      {:ne, square_size} ->
+        [{x, y}, {x + square_size, y}, {x, y - square_size}, {x + square_size, y - square_size}]
+
+      {:se, square_size} ->
+        [{x, y}, {x + square_size, y}, {x, y + square_size}, {x + square_size, y + square_size}]
+
+      {:sw, square_size} ->
+        [{x, y}, {x - square_size, y}, {x, y + square_size}, {x - square_size, y + square_size}]
+    end)
+  end
+end
+```
+
+```elixir
+defmodule Day03Test do
+  use ExUnit.Case
+
+  test "one square" do
+    assert Day03.count_squares("""
+           ##
+           ##
+           """) == 1
+
+    assert Day03.count_squares("""
+           #...#
+           .....
+           .....
+           .....
+           #...#
+           """) == 1
+
+    assert Day03.count_squares("""
+           .#..#
+           .....
+           .....
+           .#..#
+           .....
+           """) == 1
+
+    assert Day03.count_squares("""
+           .....
+           .....
+           .##..
+           .##..
+           .....
+           """) == 1
+
+    assert Day03.count_squares("""
+           #.###
+           .##.#
+           ##.##
+           .#.#.
+           .##.#
+           """) == 1
+  end
+
+  test "two squares" do
+    assert Day03.count_squares("""
+           #..#
+           .##.
+           .##.
+           #..#
+           """) == 2
+
+    assert Day03.count_squares("""
+           #...#
+           .....
+           ..#.#
+           .....
+           #.#.#
+           """) == 2
+
+    assert Day03.count_squares("""
+           #...#..
+           .......
+           ..#...#
+           .......
+           #...#..
+           .......
+           ..#...#
+           """) == 2
+
+    assert Day03.count_squares("""
+           .##..
+           .##.#
+           .....
+           #.##.
+           ..##.
+           """) == 2
+  end
+
+  test "five squares" do
+    assert Day03.count_squares("""
+           #.#.#
+           .....
+           #.#.#
+           .....
+           #.#.#
+           """) == 5
+  end
+
+  test "30 squares" do
+    assert Day03.count_squares("""
+           #####
+           #####
+           #####
+           #####
+           #####
+           """) == 30
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day03.count_squares(input)
+```
+
+## Part 2
+
+```elixir
+
+```
