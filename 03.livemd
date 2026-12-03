@@ -13,8 +13,11 @@ input = File.read!(Path.join(__DIR__, "inputs/03.txt")) |> String.trim()
 ```elixir
 defmodule Day03 do
   def count_squares(input) do
-    map_size = input |> String.split() |> hd() |> String.length()
-    parse(input) |> count_remaining_squares(map_size, 0)
+    input |> parse() |> count_remaining_squares(0, false)
+  end
+
+  def count_squares_rotated(input) do
+    input |> parse() |> count_remaining_squares(0, true)
   end
 
   defp parse(input) do
@@ -26,58 +29,46 @@ defmodule Day03 do
         {cell, row_number, col_number}
       end)
       |> Enum.filter(fn {value, _, _} -> value == "#" end)
-      |> Enum.map(fn {_, row, col} -> {row, col} end)
+      |> Enum.map(fn {_, row, col} -> {col, row} end)
     end)
     |> List.flatten()
   end
 
-  def count_remaining_squares([], _map_size, count), do: count
+  defp count_remaining_squares([], count, _rotated?), do: count
 
-  def count_remaining_squares([current_tree | remaining_trees] = trees, map_size, count) do
-    count_remaining_squares(
-      remaining_trees,
-      map_size,
-      count(trees, current_tree, map_size) + count
-    )
+  defp count_remaining_squares([_current_tree | remaining_trees] = trees, count, rotated?) do
+    count_remaining_squares(remaining_trees, count(trees, rotated?) + count, rotated?)
   end
 
-  def count(trees, point, map_size) do
-    generate_options(point, map_size)
-    |> Enum.count(fn corners ->
-      Enum.all?(corners, &(&1 in trees))
-    end)
+  defp count(trees, rotated?) do
+    generate_options(trees, rotated?)
+    |> Enum.count(fn corners -> Enum.all?(corners, &(&1 in trees)) end)
   end
 
-  def generate_options({x, y}, map_size) do
-    %{
-      nw: min(x, y),
-      ne: min(y, map_size - x - 1),
-      se: min(map_size - x - 1, map_size - y - 1),
-      sw: min(x, map_size - y - 1)
-    }
-    |> Enum.flat_map(fn
-      {_, 0} -> []
-      {direction, max} -> Enum.map(1..max, &{direction, &1})
-    end)
-    |> Enum.map(fn
-      {:nw, square_size} ->
-        [{x, y}, {x - square_size, y}, {x, y - square_size}, {x - square_size, y - square_size}]
+  defp generate_options([{x, y} | remaining_trees], rotated?) do
+    remaining_trees
+    |> Enum.filter(fn {x_2, y_2} -> rotated? or (x == x_2 or y == y_2) end)
+    |> Enum.flat_map(fn {x_2, y_2} ->
+      {delta_x, delta_y} = {x_2 - x, y_2 - y}
 
-      {:ne, square_size} ->
-        [{x, y}, {x + square_size, y}, {x, y - square_size}, {x + square_size, y - square_size}]
-
-      {:se, square_size} ->
-        [{x, y}, {x + square_size, y}, {x, y + square_size}, {x + square_size, y + square_size}]
-
-      {:sw, square_size} ->
-        [{x, y}, {x - square_size, y}, {x, y + square_size}, {x - square_size, y + square_size}]
+      [
+        [{x_2, y_2}, {x_2 - delta_y, y_2 + delta_x}, {x - delta_y, y + delta_x}]
+        # [{x_2, y_2}, {x_2 + delta_y, y_2 - delta_x}, {x + delta_y, y - delta_x}]
+      ]
     end)
   end
 end
 ```
 
 ```elixir
-defmodule Day03Test do
+Day03.count_squares("""
+           ##
+           ##
+           """)
+```
+
+```elixir
+defmodule CountSquaresTest do
   use ExUnit.Case
 
   test "one square" do
@@ -185,5 +176,93 @@ Day03.count_squares(input)
 ## Part 2
 
 ```elixir
+defmodule CountSquaresRotatedTest do
+  use ExUnit.Case
 
+  test "one square" do
+    assert Day03.count_squares_rotated("""
+           #...#
+           .....
+           .....
+           .....
+           #...#
+           """) == 1
+
+    assert Day03.count_squares_rotated("""
+           .#...
+           ....#
+           .....
+           #....
+           ...#.
+           """) == 1
+
+    assert Day03.count_squares_rotated("""
+           ..#..
+           .....
+           #...#
+           .....
+           ..#..
+           """) == 1
+
+    assert Day03.count_squares_rotated("""
+           ....#..
+           .......
+           #......
+           .......
+           ......#
+           .......
+           ..#....       
+           """) == 1
+  end
+
+  test "five squares" do
+    assert Day03.count_squares_rotated("""
+           #.###
+           .##.#
+           ##.##
+           .#.#.
+           .##.#
+           """) == 5
+  end
+
+  test "six squares" do
+    assert Day03.count_squares_rotated("""
+           #..#..#
+           .......
+           .......
+           #..#..#
+           .......
+           .......
+           #..#..#       
+           """) == 6
+
+    assert Day03.count_squares_rotated("""
+           ..#....
+           ....#..
+           .#....#
+           ...#...
+           #....#.
+           ..#....
+           ....#..      
+           """) == 6
+  end
+
+  test "196 squqres" do
+    assert Day03.count_squares_rotated("""
+           #######
+           #######
+           #######
+           #######
+           #######
+           #######
+           #######
+           """) == 196
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day03.count_squares_rotated(input)
 ```
