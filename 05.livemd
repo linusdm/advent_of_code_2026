@@ -22,6 +22,10 @@ input = [
 ```
 
 ```elixir
+MapSet.union(MapSet.new([1, 2]), [3])
+```
+
+```elixir
 defmodule Day05 do
   def part1(input) do
     ops = [nil | input]
@@ -30,6 +34,37 @@ defmodule Day05 do
       Enum.reduce([a, b, c], 0, &apply_op/2)
     end
     |> Enum.sum()
+  end
+
+  def part2(ops) do
+    track_new_numbers(ops, MapSet.new(), [0]) |> Enum.sum()
+  end
+
+  defp track_new_numbers(_ops, tracked, []), do: tracked
+
+  defp track_new_numbers(ops, tracked, new_numbers) do
+    candidates =
+      for op <- ops, new_number <- new_numbers, uniq: true, into: MapSet.new() do
+        guard_digits(&apply_op/2).(op, new_number)
+      end
+
+    track_new_numbers(
+      ops,
+      MapSet.union(tracked, MapSet.new(new_numbers)),
+      MapSet.difference(candidates, tracked) |> MapSet.to_list()
+    )
+  end
+
+  defp guard_digits(fun) do
+    fn op, acc ->
+      new_acc = fun.(op, acc)
+
+      if new_acc > 9999 do
+        acc
+      else
+        new_acc
+      end
+    end
   end
 
   defp apply_op(nil, acc), do: acc
@@ -84,6 +119,8 @@ defmodule Day05Part2Test do
   use ExUnit.Case
 
   test "example" do
+    # [9] [*9] [/2] [1->9] [oct] [bksp]
+    assert Day05.part2([9, {:*, 9}, {:/, 2}, {1, :->, 9}, :oct, :bksp]) == 35332647
   end
 end
 
