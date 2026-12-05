@@ -1,0 +1,95 @@
+# aoc_2026_05
+
+```elixir
+ExUnit.start()
+```
+
+## Part 1
+
+```elixir
+# [*9] [oct] [1->9] [bksp] [/2] [9] [0->6] [4] [*5]
+input = [
+  {:*, 9},
+  :oct,
+  {1, :->, 9},
+  :bksp,
+  {:/, 2},
+  9,
+  {0, :->, 6},
+  4,
+  {:*, 5}
+]
+```
+
+```elixir
+defmodule Day05 do
+  def part1(input) do
+    ops = [nil | input]
+
+    for a <- ops, b <- ops, c <- ops, into: [], uniq: true do
+      Enum.reduce([a, b, c], 0, &apply_op/2)
+    end
+    |> Enum.sum()
+  end
+
+  defp apply_op(nil, acc), do: acc
+
+  defp apply_op({:*, multiplier}, acc), do: acc * multiplier
+  defp apply_op({:/, divisor}, acc), do: Integer.floor_div(acc, divisor)
+
+  defp apply_op(:oct, acc), do: acc |> Integer.to_string(8) |> String.to_integer()
+
+  defp apply_op({from, :->, to}, acc),
+    do:
+      Integer.to_string(acc)
+      |> String.replace(Integer.to_string(from), Integer.to_string(to))
+      |> String.to_integer()
+
+  defp apply_op(:bksp, acc) when acc < 10, do: 0
+
+  defp apply_op(:bksp, acc),
+    do:
+      Integer.to_string(acc)
+      |> String.slice(0..-2//1)
+      |> String.to_integer()
+
+  defp apply_op(suffix, 0), do: suffix
+
+  defp apply_op(suffix, acc),
+    do: (Integer.to_string(acc) <> Integer.to_string(suffix)) |> String.to_integer()
+end
+```
+
+```elixir
+defmodule Day05Test do
+  use ExUnit.Case
+
+  test "example" do
+    # [9] [*9] [/2] [1->9] [oct] [bksp]
+    assert Day05.part1([9, {:*, 9}, {:/, 2}, {1, :->, 9}, :oct, :bksp]) == 4268
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day05.part1(input)
+```
+
+## Part 2
+
+```elixir
+defmodule Day05Part2Test do
+  use ExUnit.Case
+
+  test "example" do
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day05.part2(input)
+```
