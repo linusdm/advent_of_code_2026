@@ -1,0 +1,122 @@
+# aoc_2026_04
+
+```elixir
+ExUnit.start()
+```
+
+## Part 1
+
+```elixir
+input = File.read!(Path.join(__DIR__, "inputs/04.txt")) |> String.trim()
+```
+
+```elixir
+defmodule Day04 do
+  def sum_instructions(input) do
+    input
+    |> String.split()
+    |> Enum.sum_by(fn barcode ->
+      barcode_instructions([], String.graphemes(barcode)) |> length()
+    end)
+  end
+
+  def barcode_instructions_length(input) do
+    barcode = input |> String.split() |> Enum.flat_map(&String.graphemes/1)
+    barcode_instructions([], barcode) |> length()
+  end
+
+  defp barcode_instructions(instructions, []), do: instructions
+
+  defp barcode_instructions(instructions, barcode_suffix) do
+    case instructions_match_barcode(instructions, barcode_suffix) do
+      :no_match -> barcode_instructions(instructions ++ [hd(barcode_suffix)], tl(barcode_suffix))
+      {:match, refined_instructions} -> refined_instructions
+    end
+  end
+
+  defp instructions_match_barcode([], _barcode), do: :no_match
+
+  defp instructions_match_barcode(instructions, barcode) do
+    barcode
+    |> Enum.chunk_every(length(instructions), length(instructions), Stream.cycle([nil]))
+    |> Enum.reduce_while(instructions, fn barcode_chunk, instructions ->
+      refined_instructions = barcode_chunk_matches_instructions(barcode_chunk, instructions)
+
+      if :mismatch in refined_instructions do
+        {:halt, :no_match}
+      else
+        {:cont, refined_instructions}
+      end
+    end)
+    |> case do
+      :no_match -> :no_match
+      refined_instructions -> {:match, refined_instructions}
+    end
+  end
+
+  defp barcode_chunk_matches_instructions(barcode_chunk, instructions) do
+    Enum.zip(barcode_chunk, instructions)
+    |> Enum.map(fn
+      {nil, i} -> i
+      {"?", i} -> i
+      {bc, "?"} -> bc
+      {bc, bc} -> bc
+      {_, _} -> :mismatch
+    end)
+  end
+end
+```
+
+```elixir
+defmodule Day04Test do
+  use ExUnit.Case
+
+  test "examples" do
+    assert Day04.sum_instructions("rgbrgbrgbr") == 3
+    assert Day04.sum_instructions("?rv") == 2
+    assert Day04.sum_instructions("o??v???y") == 5
+    assert Day04.sum_instructions("??bg?v??") == 4
+    assert Day04.sum_instructions("??b?????") == 1
+    assert Day04.sum_instructions("???") == 1
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day04.sum_instructions(input)
+```
+
+## Part 2
+
+```elixir
+defmodule Day04Part2Test do
+  use ExUnit.Case
+
+  test "part 2 test" do
+    assert Day04.barcode_instructions_length("""
+           rro??
+           ?g
+           ?g???
+           ??r?????
+           ??g?
+           ??
+           yy?v?o
+           ???v
+           b?g??
+           ?y??v?or
+           ????r?o
+           ??
+           ?????
+           ?r??v?r
+           """) == 16
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day04.barcode_instructions_length(input)
+```
