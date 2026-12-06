@@ -1,0 +1,82 @@
+# aoc_2026_06
+
+```elixir
+ExUnit.start()
+```
+
+## Part 1
+
+```elixir
+input = File.read!(Path.join(__DIR__, "inputs/06.txt"))
+```
+
+```elixir
+defmodule Day06 do
+  def part1(input) do
+    parse(input)
+    |> determine_center()
+  end
+
+  defp parse(input) do
+    input
+    |> String.split()
+    |> Enum.reduce(%{}, fn elem, acc ->
+      [source, destinations] = String.split(elem, "-")
+      source = String.to_integer(source)
+      destinations = String.split(destinations, ",") |> Enum.map(&String.to_integer/1)
+
+      acc = Map.update(acc, source, destinations, fn value -> value ++ destinations end)
+
+      Enum.reduce(destinations, acc, fn destination, acc ->
+        Map.update(acc, destination, [source], fn value -> [source | value] end)
+      end)
+    end)
+  end
+
+  defp determine_center(input) when map_size(input) == 1, do: Map.keys(input) |> hd()
+
+  defp determine_center(input) do
+    input
+    |> shed()
+    |> determine_center()
+  end
+
+  defp shed(input) do
+    to_delete =
+      input
+      |> Map.filter(fn {_source, destinations} -> length(destinations) < 4 end)
+      |> Map.keys()
+
+    input
+    |> Map.drop(to_delete)
+    |> Enum.map(fn {source, destinations} ->
+      {source, destinations -- to_delete}
+    end)
+    |> Enum.into(%{})
+  end
+end
+```
+
+```elixir
+defmodule Day06Test do
+  use ExUnit.Case
+
+  test "example" do
+    assert Day06.part1("""
+           7-8
+           6-9,8
+           1-4,6
+           5-7,6,2
+           9-2,4
+           3-1
+           8-3
+           """) == 6
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day06.part1(input)
+```

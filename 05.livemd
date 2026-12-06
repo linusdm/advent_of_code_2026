@@ -22,10 +22,6 @@ input = [
 ```
 
 ```elixir
-MapSet.union(MapSet.new([1, 2]), [3])
-```
-
-```elixir
 defmodule Day05 do
   def part1(input) do
     ops = [nil | input]
