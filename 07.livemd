@@ -1,0 +1,88 @@
+# aoc_2026_07
+
+```elixir
+ExUnit.start()
+```
+
+## Part 1
+
+```elixir
+input = File.read!(Path.join(__DIR__, "inputs/07.txt"))
+```
+
+```elixir
+defmodule Day07 do
+  def part1(input) do
+    instructions = input |> parse()
+
+    resolve(instructions, instructions["SHOVEL"])
+  end
+
+  defp resolve(_instructions, {:at, location}) do
+    location
+  end
+
+  defp resolve(instructions, {:from, anchor, {delta_x, delta_y}}) do
+    {x, y} = resolve(instructions, instructions[anchor])
+    {x + delta_x, y + delta_y}
+  end
+
+  defp resolve(instructions, {:between, anchor_1, anchor_2}) do
+    {x_1, y_1} = resolve(instructions, instructions[anchor_1])
+    {x_2, y_2} = resolve(instructions, instructions[anchor_2])
+    {div(x_1 + x_2, 2), div(y_1 + y_2, 2)}
+  end
+
+  defp parse(input) do
+    input
+    |> String.split("\n", trim: true)
+    |> Enum.map(fn line ->
+      case String.split(line, " ", parts: 2) do
+        [label, "is at " <> location] ->
+          [x, y] = String.split(location, ",") |> Enum.map(&String.to_integer/1)
+          {label, {:at, {x, y}}}
+
+        [label, "is +" <> rest] ->
+          [delta, "from", anchor] = String.split(rest, " ")
+          [delta_x, delta_y] = String.split(delta, ",") |> Enum.map(&String.to_integer/1)
+          {label, {:from, anchor, {delta_x, delta_y}}}
+
+        [label, "is -" <> rest] ->
+          [delta, "from", anchor] = String.split("-" <> rest, " ")
+          [delta_x, delta_y] = String.split(delta, ",") |> Enum.map(&String.to_integer/1)
+          {label, {:from, anchor, {delta_x, delta_y}}}
+
+        [label, "is between " <> rest] ->
+          [anchor_1, anchor_2] = String.split(rest, " and ")
+          {label, {:between, anchor_1, anchor_2}}
+      end
+    end)
+    |> Enum.into(%{})
+  end
+end
+```
+
+```elixir
+Day07.part1(input)
+```
+
+```elixir
+defmodule Day07Test do
+  use ExUnit.Case
+
+  test "example" do
+    assert Day07.part1("""
+           A is at 10606,13707
+           B is +17,-161 from A
+           C is -91,+60 from D
+           E is at 10379,13888
+           G is +0,-0 from H
+           SHOVEL is between F and C
+           F is at 9960,13817
+           D is between E and B
+           """) == {10185, 13797}
+  end
+end
+
+ExUnit.run()
+```
