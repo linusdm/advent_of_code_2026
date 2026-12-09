@@ -1,0 +1,40 @@
+# aoc_2026_08
+
+```elixir
+ExUnit.start()
+```
+
+## Part 1
+
+```elixir
+defmodule Day08 do
+  def part1(seed, start, length) do
+    search_password(seed, 1, start, length)
+  end
+
+  defp search_password(acc, _step, start, length) when div(bit_size(acc), 8) >= start + length do
+    String.slice(acc, start - 1, length)
+  end
+
+  defp search_password(acc, step, start, length) do
+    acc = acc <> (String.slice(acc, step - 1, step) |> String.reverse())
+    search_password(acc, step + 1, start, length)
+  end
+end
+```
+
+```elixir
+defmodule Day08Test do
+  use ExUnit.Case
+
+  test "example" do
+    assert Day08.part1("abcde", 60, 8) == "dceacbed"
+  end
+end
+
+ExUnit.run()
+```
+
+```elixir
+Day08.part1("qwdbpkgr", 1614, 16)
+```
